@@ -130,7 +130,8 @@ def describe_row(row):
     # revenue went UP. We spell that out so the model does not get it backwards.
     if row["Prior"] < 0 and row["Current"] < 0:
         direction = "INCREASED" if row["$ Change"] < 0 else "DECREASED"
-        text += f". Credit balance: the account {direction} by {money(abs(row['$ Change']))}"
+        text += (f". Credit balance: the account {direction} by {money(abs(row['$ Change']))} "
+                 f"({abs(row['% Change']):.1f}%)")
     if row["Flags"]:
         text += f" [{row['Flags']}]"
     return text
@@ -205,7 +206,8 @@ def search_documents(query: str) -> str:
     find_material_variances), or the question is unrelated to the company's accounts.
 
     Args:
-        query: what to look for, for example "rent warehouse lease".
+        query: business words describing the event, for example "warehouse lease rent",
+            not only the account name.
     """
     try:
         if not query.strip():

@@ -27,11 +27,12 @@ CHUNK_SIZE = 400
 # on a boundary is not cut in half.
 CHUNK_OVERLAP = 80
 # One variance can have evidence in two or three documents (rent: the board minutes
-# AND the management commentary). 4 leaves room for that without flooding the model.
-TOP_K = 4
+# AND the management commentary), and the chart of accounts often takes a slot with
+# a definition. 5 leaves room for both without flooding the model.
+TOP_K = 5
 # Similarity runs from about 0 (unrelated) to 1 (same meaning). Chunks below this
 # are thrown away, so the agent hears "no document found" instead of reading noise.
-MIN_SIMILARITY = 0.25
+MIN_SIMILARITY = 0.2
 
 
 def load_chunks():

@@ -66,14 +66,14 @@ receives that message too.
 
 ## RAG design
 
-`.txt files → TextLoader → RecursiveCharacterTextSplitter → OpenAI embeddings → FAISS → top 4 chunks`
+`.txt files → TextLoader → RecursiveCharacterTextSplitter → OpenAI embeddings → FAISS → top 5 chunks`
 
 | Setting | Value | Why |
 | --- | --- | --- |
 | Chunk size | 400 characters | One decision in minutes or a contract is 1–3 sentences (about 150–350 characters). 400 keeps a decision and its amount together without mixing many topics. |
 | Overlap | 80 characters | About one sentence, so a fact on a boundary is not cut off. The splitter prefers paragraph breaks, so overlap only applies when a long paragraph must be split. |
-| k | 4 | One variance can have evidence in two or three documents. 4 allows that without flooding the model. |
-| Minimum similarity | 0.25 | Weaker chunks are dropped, so the agent hears "no document found" instead of reading noise. |
+| k | 5 | One variance can have evidence in two or three documents, and the chart of accounts often takes one slot with a definition. At 4, testing sometimes pushed the real evidence out. |
+| Minimum similarity | 0.2 | In testing, unrelated text scored under 0.1 and useful chunks as low as 0.25. Weaker chunks are dropped. |
 | Embedding model | `text-embedding-3-small` | Cheap and accurate enough for short business text. |
 | Vector store | FAISS, in memory | Needs no database or system setup on Streamlit Cloud. Built once, on the first search. |
 
@@ -87,7 +87,7 @@ Question: **"Why did rent expense increase?"**
 
 1. `app.py` calls `ask_agent(question, history, mode, prior, current)`.
 2. `agent.py` adds the question to the history and sends the model three things:
-   the **system prompt** (plus the mode instructions), **all messages so far**, and the
+   the **system prompt** (plus the account names and mode instructions), **all messages so far**, and the
    **tool descriptions** (name, docstring and typed inputs of each tool).
 3. The model does not answer yet. It replies with a **tool call**:
    `calculate_variance(account="Rent Expense")`. The model cannot run code; it only asks.
@@ -95,7 +95,7 @@ Question: **"Why did rent expense increase?"**
    $180,000, 41.9%) is added to the messages as a **tool message**.
 5. The model is called again with the longer message list. It now asks for
    `search_documents(query="rent lease")`.
-6. The tool embeds the query, FAISS returns the 4 closest chunks, weak ones are dropped, and
+6. The tool embeds the query, FAISS returns the 5 closest chunks, weak ones are dropped, and
    the text comes back labelled with file names.
 7. The model is called a third time. The June 12 minutes support $120,000 of the $180,000, so
    it answers **🟡 PARTIALLY SUPPORTED**, with $60,000 unexplained, and cites the file.
@@ -114,9 +114,15 @@ through LangChain's `config`, which is invisible to the model.
 
 ## Known limitations
 
+- Search matches meaning, not accounting knowledge. A query with only an account name can miss
+  a document that describes the event in other words, so the prompt asks for business words
+  and a second search.
+
 - Annual amounts in documents are not prorated for the period. The warehouse lease starts
   July 1, so a reviewer should check how much of the $120,000 falls in the period.
 - `findings.csv` is shared by everyone using the same deployed app and is erased when the app
   restarts.
 - The supporting documents are fixed; only the trial balances can be uploaded.
-- Status labels are the model's judgement and need human review.
+- Status labels are the model's judgement and need human review. The Legal Fees to Consulting
+  Fees case is sometimes labelled SUPPORTED when it should be partial.
+- When asked to split an amount by period, the model may assume a calendar year.
