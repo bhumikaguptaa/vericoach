@@ -1,0 +1,15 @@
+# secrets - never commit these
+.env
+.streamlit/secrets.toml
+
+# local clutter
+venv/
+.venv/
+__pycache__/
+.DS_Store
+
+# created while the app runs
+data/findings.csv
+
+# my own demo notes, not part of the app
+TESTING.md

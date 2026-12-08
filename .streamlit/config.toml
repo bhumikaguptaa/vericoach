@@ -1,0 +1,5 @@
+# Fixes the light theme so the app looks the same on computers set to dark mode.
+[theme]
+base = "light"
+primaryColor = "#c1693c"
+textColor = "#2b2b2b"
